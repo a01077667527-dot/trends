@@ -11,7 +11,8 @@ from shorts import music, tone, SR
 W, H, FPS = 1080, 1920, 30
 FONT = "/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf"
 F = lambda s: ImageFont.truetype(FONT, s)
-INK, RED, GREEN = "#2b2b2b", "#e53935", "#3f8f6a"
+INK, RED, GREEN = "#1a1a1a", "#ff4d4d", "#3f8f6a"
+BG, TXT, YEL, SUB = "#000000", "#ffffff", "#ffd43b", "#9aa0a6"
 BASE = np.array([232, 178, 110.0])       # 나무 블록 색
 
 FACES = [  # (법선, 꼭짓점 4개 – 단위 정육면체 기준)
@@ -62,23 +63,23 @@ def render_frame(heights, theta, phi, scale, cx, cy):
             col = tuple(int(c) for c in np.clip(BASE * shade, 0, 255))
             polys.append((dsum / 4, pts, col))
     polys.sort(key=lambda p: p[0])
-    im = Image.new("RGB", (W, 1000), "#fff8ec")
+    im = Image.new("RGB", (W, 1000), BG)
     d = ImageDraw.Draw(im)
     for _, pts, col in polys:
-        d.polygon(pts, fill=col, outline=INK, width=4)
+        d.polygon(pts, fill=col, outline="#1a1a1a", width=4)
     return im
 
 
 def topview(heights, size=520):
     n = heights.shape[0]
     cell = size // n
-    im = Image.new("RGB", (cell * n + 8, cell * n + 8), "#fff8ec")
+    im = Image.new("RGB", (cell * n + 8, cell * n + 8), BG)
     d = ImageDraw.Draw(im)
     for i in range(n):
         for j in range(n):
             x, y = 4 + j * cell, 4 + (n - 1 - i) * cell
             h = heights[i, j]
-            d.rectangle((x, y, x + cell, y + cell), fill="#f3d2a2" if h else "#eeeeee", outline=INK, width=4)
+            d.rectangle((x, y, x + cell, y + cell), fill="#f3d2a2" if h else "#333333", outline="#ffffff", width=4)
             if h:
                 d.text((x + cell / 2, y + cell / 2), str(h), font=F(int(cell * .5)), fill=RED, anchor="mm")
     return im
@@ -117,34 +118,40 @@ def render(out, seed=3, n=4, find=15, mx=3):
     tv = topview(heights)
     for f in range(int(T * FPS)):
         t = f / FPS
-        fr = Image.new("RGB", (W, H), "#fff8ec")
+        fr = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(fr)
-        d.rectangle((0, 0, W, 330), fill=GREEN)
-        d.text((W // 2, 120), "블록은 모두 몇 개일까요?", font=F(78), fill="#fff", anchor="mm")
-        d.text((W // 2, 240), "안 보이는 블록도 세어 보세요!", font=F(48), fill="#ffe3a3", anchor="mm")
+        d.text((W // 2, 150), "블록은 모두", font=F(84), fill=TXT, anchor="mm", stroke_width=5, stroke_fill="#000")
+        d.text((W // 2, 260), "몇 개일까요?", font=F(104), fill=YEL, anchor="mm", stroke_width=6, stroke_fill="#000")
+        d.text((W // 2, 360), "안 보이는 블록도 세어 보세요!", font=F(44), fill=SUB, anchor="mm")
         theta = 2 * math.pi * (t / find) + math.radians(30)    # 찾는 동안 한 바퀴, 정답 때도 천천히 계속
         if t >= find:
             theta = 2 * math.pi + math.radians(30) + (t - find) * 0.25
         cubes_im = render_frame(heights, theta, phi, scale, W / 2, 640)
-        fr.paste(cubes_im, (0, 400))
+        if t >= find:   # 정답 때는 블록을 왼쪽으로 작게, 오른쪽에 칸별 개수
+            k = min(1, (t - find) / .5); sc = 1 - .35 * k
+            ci = cubes_im.resize((int(W * sc), int(1000 * sc)))
+            fr.paste(ci, (int(-60 * k), int(420 + 150 * k)))
+        else:
+            fr.paste(cubes_im, (0, 420))
         by = 1430
         if t < find:
             remain = find - t
-            col = RED if remain <= 5 else GREEN
-            d.text((90, by + 40), "세어 보기", font=F(54), fill=INK, anchor="lm")
+            col = RED if remain <= 5 else YEL
+            d.text((90, by + 40), "세어 보기", font=F(54), fill=TXT, anchor="lm")
             d.text((W - 90, by + 40), f"{math.ceil(remain)}초", font=F(64), fill=col, anchor="rm")
-            d.rounded_rectangle((90, by + 100, W - 90, by + 134), 17, fill="#eadfcc")
+            d.rounded_rectangle((90, by + 100, W - 90, by + 134), 17, fill="#333333")
             d.rounded_rectangle((90, by + 100, 90 + max(34, (W - 180) * remain / find), by + 134), 17, fill=col)
         else:
             p = min(1, (t - find) / .4)
             d.rounded_rectangle((W / 2 - 330, by - 20, W / 2 + 330, by + 120), 70, fill=RED)
             d.text((W / 2, by + 50), f"정답: {total}개", font=F(int(72 + 18 * (1 - p))), fill="#fff", anchor="mm")
-            small = tv.resize((300, 300))
-            fr.paste(small, (W - 340, 360))
-            d.text((W - 190, 680), "위에서 본 칸별 개수", font=F(30), fill=INK, anchor="mm")
+            if t >= find + .5:
+                small = tv.resize((340, 340))
+                fr.paste(small, (W - 370, 760))
+                d.text((W - 200, 1135), "위에서 본 칸별 개수", font=F(32), fill=SUB, anchor="mm")
             if t >= find + rev:
-                d.rounded_rectangle((90, by + 170, W - 90, by + 300), 65, fill=GREEN)
-                d.text((W / 2, by + 235), "맞히셨나요? 댓글로 알려주세요!", font=F(50), fill="#fff", anchor="mm")
+                d.rounded_rectangle((90, by + 170, W - 90, by + 300), 65, fill=YEL)
+                d.text((W / 2, by + 235), "맞히셨나요? 댓글로 알려주세요!", font=F(50), fill="#000", anchor="mm")
         ff.stdin.write(fr.tobytes())
     ff.stdin.close(); ff.wait()
     os.remove(wav)
