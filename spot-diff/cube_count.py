@@ -91,7 +91,7 @@ def render(out, seed=3, n=4, find=15, mx=3):
     total = int(heights.sum())
     rev, end = 5.0, 2.0          # rev: 좋아요·댓글 유도 구간, end: 마지막 정답 공개(2초)
     T = find + rev + end
-    scale = 860 / (n * 1.45)
+    scale = 720 / (n * 1.45)
     phi = math.radians(35)
 
     # 소리
@@ -120,41 +120,43 @@ def render(out, seed=3, n=4, find=15, mx=3):
         t = f / FPS
         fr = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(fr)
-        d.text((W // 2, 150), "블록은 모두", font=F(84), fill=TXT, anchor="mm", stroke_width=5, stroke_fill="#000")
-        d.text((W // 2, 260), "몇 개일까요?", font=F(104), fill=YEL, anchor="mm", stroke_width=6, stroke_fill="#000")
-        d.text((W // 2, 360), "안 보이는 블록도 세어 보세요!", font=F(44), fill=SUB, anchor="mm")
+        d.text((W // 2, 190), "블록은 모두", font=F(80), fill=TXT, anchor="mm", stroke_width=5, stroke_fill="#000")
+        d.text((W // 2, 295), "몇 개일까요?", font=F(100), fill=YEL, anchor="mm", stroke_width=6, stroke_fill="#000")
+        d.text((W // 2, 390), "안 보이는 블록도 세어 보세요!", font=F(42), fill=SUB, anchor="mm")
         theta = 2 * math.pi * (t / find) + math.radians(30)    # 찾는 동안 한 바퀴, 정답 때도 천천히 계속
         ans_at = find + rev
         if t >= find:
             theta = 2 * math.pi + math.radians(30) + (t - find) * 0.35
-        cubes_im = render_frame(heights, theta, phi, scale, W / 2, 640)
+        cubes_im = render_frame(heights, theta, phi, scale, 480, 560)
         if t >= ans_at:   # 정답 때는 블록을 왼쪽으로 작게, 오른쪽에 칸별 개수
             k = min(1, (t - ans_at) / .3); sc = 1 - .35 * k
             ci = cubes_im.resize((int(W * sc), int(1000 * sc)))
-            fr.paste(ci, (int(-60 * k), int(420 + 150 * k)))
+            fr.paste(ci, (int(-20 * k), int(470 + 130 * k)))
         else:
-            fr.paste(cubes_im, (0, 420))
-        by = 1430
+            fr.paste(cubes_im, (0, 470))
+        by = 1130   # 아래 채널명·제목 자리(약 1350 이하)를 비워 둠
         if t < find:
             remain = find - t
             col = RED if remain <= 5 else YEL
-            d.text((90, by + 40), "세어 보기", font=F(54), fill=TXT, anchor="lm")
-            d.text((W - 90, by + 40), f"{math.ceil(remain)}초", font=F(64), fill=col, anchor="rm")
-            d.rounded_rectangle((90, by + 100, W - 90, by + 134), 17, fill="#333333")
-            d.rounded_rectangle((90, by + 100, 90 + max(34, (W - 180) * remain / find), by + 134), 17, fill=col)
+            # 타이머는 제목 바로 아래(위쪽)로
+            ty = 450
+            d.text((90, ty), "세어 보기", font=F(44), fill=TXT, anchor="lm")
+            d.text((W - 90, ty), f"{math.ceil(remain)}초", font=F(56), fill=col, anchor="rm")
+            d.rounded_rectangle((90, ty + 40, W - 90, ty + 66), 13, fill="#333333")
+            d.rounded_rectangle((90, ty + 40, 90 + max(26, (W - 180) * remain / find), ty + 66), 13, fill=col)
         elif t < ans_at:   # 좋아요·댓글 유도
             s_ = 1 + .05 * math.sin((t - find) * 2 * math.pi * 1.5)
-            d.rounded_rectangle((90, by - 30, W - 90, by + 110), 70, fill=YEL)
-            d.text((W / 2, by + 40), "몇 개라고 생각하세요? 댓글로!", font=F(52), fill="#000", anchor="mm")
-            d.rounded_rectangle((W / 2 - 360 * s_, by + 150, W / 2 + 360 * s_, by + 280), 65 * s_, fill=RED)
-            d.text((W / 2, by + 215), "정답이 궁금하면 좋아요 꾹!", font=F(int(52 * s_)), fill="#fff", anchor="mm")
+            d.rounded_rectangle((60, by - 20, 880, by + 90), 55, fill=YEL)
+            d.text((470, by + 35), "몇 개라고 생각하세요? 댓글로!", font=F(46), fill="#000", anchor="mm")
+            d.rounded_rectangle((470 - 330 * s_, by + 115, 470 + 330 * s_, by + 215), 50 * s_, fill=RED)
+            d.text((470, by + 165), "정답이 궁금하면 좋아요 꾹!", font=F(int(46 * s_)), fill="#fff", anchor="mm")
         else:              # 마지막 2초만 정답
             p = min(1, (t - ans_at) / .3)
-            d.rounded_rectangle((W / 2 - 330, by - 20, W / 2 + 330, by + 120), 70, fill=RED)
-            d.text((W / 2, by + 50), f"정답: {total}개", font=F(int(72 + 18 * (1 - p))), fill="#fff", anchor="mm")
-            small = tv.resize((340, 340))
-            fr.paste(small, (W - 370, 760))
-            d.text((W - 200, 1135), "위에서 본 칸별 개수", font=F(32), fill=SUB, anchor="mm")
+            d.rounded_rectangle((140, by - 10, 800, by + 130), 70, fill=RED)
+            d.text((470, by + 60), f"정답: {total}개", font=F(int(76 + 18 * (1 - p))), fill="#fff", anchor="mm")
+            small = tv.resize((300, 300))
+            fr.paste(small, (W - 340, 500))
+            d.text((W - 190, 825), "위에서 본 칸별 개수", font=F(30), fill=SUB, anchor="mm")
         ff.stdin.write(fr.tobytes())
     ff.stdin.close(); ff.wait()
     os.remove(wav)
