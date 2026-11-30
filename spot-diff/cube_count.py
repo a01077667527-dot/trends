@@ -91,7 +91,25 @@ def render(out, seed=3, n=4, find=15, mx=3):
     total = int(heights.sum())
     rev, end = 5.0, 2.0          # rev: 좋아요·댓글 유도 구간, end: 마지막 정답 공개(2초)
     T = find + rev + end
-    scale = 720 / (n * 1.45)
+    # 모든 회전 각도에서 블록이 차지하는 범위를 미리 재서, 정해진 영역(타이머 아래 ~ 화면 1110px) 안에 딱 맞게
+    pts = []
+    off = n / 2
+    for deg in range(0, 360, 10):
+        th = math.radians(deg); ct, st = math.cos(th), math.sin(th)
+        for i in range(n):
+            for j in range(n):
+                for z in (0, heights[i, j]):
+                    for dx in (0, 1):
+                        for dy in (0, 1):
+                            x, y = i + dx - off, j + dy - off
+                            xr, yr = x * ct - y * st, x * st + y * ct
+                            pts.append((xr, -(z * math.cos(math.radians(35)) + yr * math.sin(math.radians(35)))))
+    pts = np.array(pts)
+    bw, bh = pts[:, 0].max() - pts[:, 0].min(), pts[:, 1].max() - pts[:, 1].min()
+    REG_X0, REG_X1, REG_Y0, REG_Y1 = 30, 910, 530, 1115      # 블록 영역(화면 좌표). 위: 타이머, 오른쪽: 버튼
+    scale = min((REG_X1 - REG_X0) / bw, (REG_Y1 - REG_Y0) / bh) * 1.0
+    cxs = (REG_X0 + REG_X1) / 2 - (pts[:, 0].max() + pts[:, 0].min()) / 2 * scale
+    cys = (REG_Y0 + REG_Y1) / 2 - (pts[:, 1].max() + pts[:, 1].min()) / 2 * scale - 470
     phi = math.radians(35)
 
     # 소리
@@ -127,7 +145,7 @@ def render(out, seed=3, n=4, find=15, mx=3):
         ans_at = find + rev
         if t >= find:
             theta = 2 * math.pi + math.radians(30) + (t - find) * 0.35
-        cubes_im = render_frame(heights, theta, phi, scale, 480, 560)
+        cubes_im = render_frame(heights, theta, phi, scale, cxs, cys)
         if t >= ans_at:   # 정답 때는 블록을 왼쪽으로 작게, 오른쪽에 칸별 개수
             k = min(1, (t - ans_at) / .3); sc = 1 - .35 * k
             ci = cubes_im.resize((int(W * sc), int(1000 * sc)))
