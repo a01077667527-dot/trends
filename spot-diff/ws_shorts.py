@@ -16,13 +16,13 @@ import outro
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MASCOT = os.path.join(HERE, "..", "brand", "v2", "logo_A.png")
-TOP = 470          # 글자판 위치
+TOP = 530          # 글자판 위치 (제목·타이머 아래)
 BG = "#fff8ec"
 
 
 def board(grid, shown, cell_hi=None):
     n = len(grid)
-    cell = min(150, 900 // n)   # 큰 판도 쇼츠 하단 가림 영역 위로
+    cell = min(150, 900 // n, 760 // n)   # 판 아래가 1300px을 넘지 않게 (채널명 자리 비움)
     x0 = (W - cell * n) // 2
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
@@ -42,43 +42,45 @@ def board(grid, shown, cell_hi=None):
 
 
 def titles(d, theme, k, line2, color):
-    d.text((W // 2, 170), f"숨은 {theme} {k}개", font=F(104), fill=INK, anchor="mm")
-    d.text((W // 2, 300), line2, font=F(110), fill=color, anchor="mm")
-    d.text((W // 2, 400), "가로(→) 세로(↓)로 숨어 있어요", font=F(44), fill="#868e96", anchor="mm")
+    d.text((W // 2, 120), f"숨은 {theme} {k}개", font=F(96), fill=INK, anchor="mm")
+    d.text((W // 2, 235), line2, font=F(100), fill=color, anchor="mm")
+    d.text((W // 2, 322), "가로(→) 세로(↓)로 숨어 있어요", font=F(42), fill="#868e96", anchor="mm")
 
 
 def timer(d, remain, total, top):
     col = RED if remain <= 5 else GREEN
-    hourglass(d, 150, top + 90, remain / total)
-    d.text((260, top + 45), "찾아보기", font=F(52), fill=INK, anchor="lm")
-    d.text((W - 90, top + 45), f"{max(1, math.ceil(remain))}초", font=F(64), fill=col, anchor="rm")
-    d.rounded_rectangle((260, top + 105, W - 90, top + 139), 17, fill="#eadfcc")
+    top = 365   # 제목 바로 아래
+    hourglass(d, 130, top + 75, remain / total)
+    d.text((230, top + 40), "찾아보기", font=F(46), fill=INK, anchor="lm")
+    d.text((W - 90, top + 40), f"{max(1, math.ceil(remain))}초", font=F(56), fill=col, anchor="rm")
+    d.rounded_rectangle((230, top + 95, W - 90, top + 125), 15, fill="#eadfcc")
     if remain > 0:
-        d.rounded_rectangle((260, top + 105, 260 + max(34, (W - 350) * remain / total), top + 139), 17, fill=col)
+        d.rounded_rectangle((230, top + 95, 230 + max(30, (W - 320) * remain / total), top + 125), 15, fill=col)
 
 
 def chips(d, words_shown, y0):
-    x, y = 90, y0
+    """정답 단어 목록 – 타이머가 있던 자리(제목 아래)에 작게 두 줄"""
+    x, y = 60, 400
     for k, w in words_shown:
-        tw = d.textlength(w, font=F(56)) + 60
-        if x + tw > W - 90:
-            x = 90; y += 100
-        d.rounded_rectangle((x, y - 40, x + tw, y + 40), 40, fill=COLORS[k % len(COLORS)])
-        d.text((x + tw / 2, y), w, font=F(56), fill=INK, anchor="mm")
-        x += tw + 24
+        tw = d.textlength(w, font=F(40)) + 40
+        if x + tw > W - 60:
+            x = 60; y += 64
+        d.rounded_rectangle((x, y - 28, x + tw, y + 28), 28, fill=COLORS[k % len(COLORS)])
+        d.text((x + tw / 2, y), w, font=F(40), fill=INK, anchor="mm")
+        x += tw + 14
 
 
-def render(theme, words, out_dir, n=6, seed=1, find=20, intro=2, bgm="musicbox"):
+def render(theme, words, out_dir, n=6, seed=1, find=20, intro=2, bgm="musicbox", hard=False):
     os.makedirs(out_dir, exist_ok=True)
-    grid, placed = build(words, n, seed)
+    grid, placed = build(words, n, seed, hard)
     k = len(placed)
     json.dump({"theme": theme, "grid": grid, "answers": placed}, open(f"{out_dir}/puzzle.json", "w"), ensure_ascii=False, indent=1)
 
     # 썸네일/인트로
     thumb, d, bottom = board(grid, [])
     titles(d, theme, k, "찾아보세요!", RED)
-    d.rounded_rectangle((150, bottom + 50, W - 150, bottom + 170), 60, fill=GREEN)
-    d.text((W // 2, bottom + 110), "두뇌 건강 강화 프로젝트", font=F(54), fill="#fff", anchor="mm")
+    d.rounded_rectangle((150, 380, W - 150, 480), 50, fill=GREEN)
+    d.text((W // 2, 430), "두뇌 건강 강화 프로젝트", font=F(48), fill="#fff", anchor="mm")
     if os.path.exists(MASCOT):
         m = Image.open(MASCOT).convert("RGB").resize((190, 190), Image.LANCZOS)
         mask = Image.new("L", (190, 190), 0); ImageDraw.Draw(mask).ellipse((0, 0, 190, 190), fill=255)
@@ -136,8 +138,8 @@ def render(theme, words, out_dir, n=6, seed=1, find=20, intro=2, bgm="musicbox")
                 titles(d, theme, k, "몇 개 찾으셨나요?" if cta else "정답 공개!", ORANGE if cta else GREEN)
                 chips(d, [(i, placed[i]["word"]) for i in range(shown)], bottom + 80)
                 if cta:
-                    d.rectangle((0, 365, W, 440), fill=BG)   # 안내문 자리를 댓글 유도로 교체
-                    d.text((W // 2, 400), "댓글로 알려주세요! 😊".replace(" 😊", ""), font=F(54), fill=GREEN, anchor="mm")
+                    d.rectangle((0, 292, W, 352), fill=BG)   # 안내문 자리를 댓글 유도로 교체
+                    d.text((W // 2, 322), "댓글로 알려주세요!", font=F(50), fill=GREEN, anchor="mm")
                 cache[key] = im
             fr = cache[key]
         ff.stdin.write(fr.tobytes())

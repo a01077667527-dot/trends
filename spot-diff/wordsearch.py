@@ -30,7 +30,7 @@ def occurrences(grid, word):
     return c
 
 
-def build(words, n, seed):
+def build(words, n, seed, hard=False):
     rnd = random.Random(seed)
     for _ in range(2000):
         grid = [[None] * n for _ in range(n)]
@@ -53,7 +53,21 @@ def build(words, n, seed):
             placed.append({"word": w, "cells": [[r + dr * i, c + dc * i] for i in range(len(w))]})
         if not ok:
             continue
-        pool = [ch for ch in FILL if ch not in "".join(words)] + list("".join(words))  # 단어 글자도 섞어 헷갈리게
+        if hard:   # 미끼: 각 단어의 앞 글자들(끝 글자 빼고)을 빈칸에 한 번 더 심음
+            for w in words:
+                bait = w[:-1] if len(w) > 2 else w[:1]
+                cand = []
+                for r in range(n):
+                    for c in range(n):
+                        for dr, dc in ((0, 1), (1, 0)):
+                            if r + dr * (len(bait) - 1) < n and c + dc * (len(bait) - 1) < n and \
+                               all(grid[r + dr * i][c + dc * i] is None for i in range(len(bait))):
+                                cand.append((r, c, dr, dc))
+                if cand:
+                    r, c, dr, dc = rnd.choice(cand)
+                    for i, ch in enumerate(bait):
+                        grid[r + dr * i][c + dc * i] = ch
+        pool = [ch for ch in FILL if ch not in "".join(words)] + list("".join(words)) * (3 if hard else 1)  # 단어 글자도 섞어 헷갈리게
         for r in range(n):
             for c in range(n):
                 if grid[r][c] is None:
