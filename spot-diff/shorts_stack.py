@@ -47,13 +47,14 @@ def render(folder, out, find=30, style=0, reveal=False, bgm="pluck", ai_note=Fal
     iw = W - col - 40
     ih = round(iw * A.height / A.width)
     gap = 14
-    top = 330
+    top = 250   # 그림을 위로 올려 아래 채널명 자리를 최대한 비움
     boxes = [(col + 10, top, iw, ih), (col + 10, top + ih + gap, iw, ih)]
     bottom = top + 2 * ih + gap
 
     base = Image.new("RGB", (W, H), "#000")
     d = ImageDraw.Draw(base)
-    text_runs(d, W / 2 - 40, 225, title, 92)
+    text_runs(d, W / 2 - 40, 95, title, 84)
+    d.text((W / 2 - 40, 190), note, font=F(40), fill=YEL, anchor="mm")   # 안내는 제목 아래로
     if ai_note:
         d.text((W - 30, H - 30), "AI로 재현한 그 시절 풍경", font=F(30), fill="#888888", anchor="rd")
     d.rectangle((col, top - 10, col + iw + 20, bottom + 10), fill=LIME)
@@ -64,7 +65,6 @@ def render(folder, out, find=30, style=0, reveal=False, bgm="pluck", ai_note=Fal
     step = (bottom - top) / len(vert)
     for i, (ch, c) in enumerate(vert):
         d.text((col / 2, top + step * (i + .5)), ch, font=F(size), fill=c, anchor="mm", stroke_width=5, stroke_fill="#000")
-    d.text((col + 10 + iw - 10, bottom + 55), f"<{note}>", font=F(40), fill=YEL, anchor="rm")
 
     rev = 3.0 if reveal else 0.0
     end = 2.5
@@ -107,7 +107,7 @@ def render(folder, out, find=30, style=0, reveal=False, bgm="pluck", ai_note=Fal
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "veryfast",
                            "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest",
                            "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-    tcx, tcy, tr = W - 95, 215, 70
+    tcx, tcy, tr = W - 85, 125, 62
     for f in range(int(total * FPS)):
         t = f / FPS
         fr = base.copy(); d = ImageDraw.Draw(fr)
@@ -120,10 +120,9 @@ def render(folder, out, find=30, style=0, reveal=False, bgm="pluck", ai_note=Fal
         if t >= find and reveal:
             circles(fr, min(len(ans), int((t - find - .3) / .8) + 1) if t - find >= .3 else 0, t - find)
         if t >= find + rev:   # 마무리: 댓글 유도 띠
-            yb = bottom + 25
-            d.rectangle((0, bottom + 12, W, bottom + 100), fill="#000")   # 아래 안내 글씨 지우고
-            d.rounded_rectangle((90, yb, W - 90, yb + 150), 75, fill=RED)
-            d.text((W / 2, yb + 75), "정답은 댓글에 적어주세요!", font=F(50), fill="#fff", anchor="mm")
+            d.rectangle((0, 150, W - 160, 235), fill="#000")    # 제목 아래 안내 자리를 댓글 유도 띠로
+            d.rounded_rectangle((60, 152, W - 170, 232), 40, fill=RED)
+            d.text(((W - 110) / 2, 192), "정답은 댓글에 적어주세요!", font=F(46), fill="#fff", anchor="mm")
         ff.stdin.write(fr.tobytes())
     ff.stdin.close(); ff.wait()
     os.remove(wav)
