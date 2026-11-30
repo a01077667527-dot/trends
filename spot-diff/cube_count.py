@@ -106,7 +106,7 @@ def render(out, seed=3, n=4, find=15, mx=3):
                             pts.append((xr, -(z * math.cos(math.radians(35)) + yr * math.sin(math.radians(35)))))
     pts = np.array(pts)
     bw, bh = pts[:, 0].max() - pts[:, 0].min(), pts[:, 1].max() - pts[:, 1].min()
-    REG_X0, REG_X1, REG_Y0, REG_Y1 = 30, 910, 530, 1115      # 블록 영역(화면 좌표). 위: 타이머, 오른쪽: 버튼
+    REG_X0, REG_X1, REG_Y0, REG_Y1 = 30, 910, 540, 1320   # 세어 보는 동안은 크게      # 블록 영역(화면 좌표). 위: 타이머, 오른쪽: 버튼
     scale = min((REG_X1 - REG_X0) / bw, (REG_Y1 - REG_Y0) / bh) * 1.0
     cxs = (REG_X0 + REG_X1) / 2 - (pts[:, 0].max() + pts[:, 0].min()) / 2 * scale
     cys = (REG_Y0 + REG_Y1) / 2 - (pts[:, 1].max() + pts[:, 1].min()) / 2 * scale - 470
@@ -146,12 +146,19 @@ def render(out, seed=3, n=4, find=15, mx=3):
         if t >= find:
             theta = 2 * math.pi + math.radians(30) + (t - find) * 0.35
         cubes_im = render_frame(heights, theta, phi, scale, cxs, cys)
-        if t >= ans_at:   # 정답 때는 블록을 왼쪽으로 작게, 오른쪽에 칸별 개수
-            k = min(1, (t - ans_at) / .3); sc = 1 - .35 * k
-            ci = cubes_im.resize((int(W * sc), int(1000 * sc)))
-            fr.paste(ci, (int(-20 * k), int(470 + 130 * k)))
-        else:
-            fr.paste(cubes_im, (0, 470))
+        # 블록 영역 중심(화면 470, 930) = 캔버스(470, 460). 단계마다 크기와 위치만 바꿔 붙임
+        def place(sc_, px, py):
+            ci = cubes_im if sc_ == 1 else cubes_im.resize((int(W * sc_), int(1000 * sc_)))
+            fr.paste(ci, (int(px - 470 * sc_), int(py - 460 * sc_)))
+        ease = lambda x: 1 - (1 - max(0, min(1, x))) ** 3
+        if t < find:                       # 세어 보기: 가운데 크게
+            place(1, 515, 930)
+        elif t < ans_at:                   # 문구 뜰 때: 작게 줄이며 위로
+            k = ease((t - find) / .5)
+            place(1 - .3 * k, 515 - 45 * k, 930 - 110 * k)
+        else:                              # 정답: 더 작게 왼쪽, 오른쪽에 칸별 개수
+            k = ease((t - ans_at) / .3)
+            place(.7 - .1 * k, 470 - 110 * k, 820 - 10 * k)
         by = 1130   # 아래 채널명·제목 자리(약 1350 이하)를 비워 둠
         if t < find:
             remain = find - t
