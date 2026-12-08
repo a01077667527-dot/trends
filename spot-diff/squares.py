@@ -65,8 +65,15 @@ def draw_fig(d, geo, cx, cy, box, lw=12):
     for x, y in H_: d.line([P(x, y), P(x + 1, y)], fill=INK, width=lw)
     for x, y in V_: d.line([P(x, y), P(x, y + 1)], fill=INK, width=lw)
     for x, y in set(H_) | {(x + 1, y) for x, y in H_} | set(V_) | {(x, y + 1) for x, y in V_}:
-        X, Y = P(x, y); d.rectangle((X - lw / 2, Y - lw / 2, X + lw / 2, Y + lw / 2), fill=INK)
+        X, Y = P(x, y); d.rectangle((X - lw / 2, Y - lw / 2, X + lw / 2 - 1, Y + lw / 2 - 1), fill=INK)
     return P
+
+
+def size_name(sizes, si):
+    if sizes == list(range(1, len(sizes) + 1)) and len(sizes) > 3:
+        return f"{sizes[si]}×{sizes[si]} 크기"
+    return {2: ["작은 사각형", "큰 사각형"], 3: ["작은 사각형", "중간 사각형", "큰 사각형"]}.get(
+        len(sizes), [f"{k}×{k} 크기" for k in sizes])[si]
 
 
 def intro_frame(t, n):
@@ -194,9 +201,8 @@ def render(out_dir, puzzles=PUZZLES, find=35, bgm="musicbox"):
                     tot = sum(1 for s in sq if s[2] == kk)
                     col = SIZE_COL[si % 6]
                     d.rounded_rectangle((1160, yy - 38, 1236, yy + 38), 10, outline=col, width=8)
-                    d.text((1270, yy), f"{kk}×{kk} 크기", font=F(56), fill=INK, anchor="lm")
+                    d.text((1270, yy), size_name(sizes, si), font=F(56), fill=INK, anchor="lm")
                     d.text((1800, yy), f"{c}개" if c else "", font=F(64), fill=col, anchor="rm")
-                    if c == tot: d.text((1820, yy), "", font=F(40), fill=col)
                     yy += 110
                 if ta >= 13.3:
                     parts = " + ".join(str(sum(1 for s in sq if s[2] == kk)) for kk in sizes)
